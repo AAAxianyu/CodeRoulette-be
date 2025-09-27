@@ -1,0 +1,71 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: coderoulette-config
+  namespace: coderoulette
+data:
+  config.yaml: |
+    server:
+      port: 8080
+      read_timeout: 30s
+      write_timeout: 30s
+      idle_timeout: 120s
+
+    database:
+      host: postgres-service
+      port: 5432
+      user: postgres
+      password: password
+      dbname: coderoulette
+      sslmode: disable
+
+    redis:
+      host: redis-service
+      port: 6379
+      password: ""
+      db: 0
+
+    kafka:
+      brokers:
+        - kafka-service:9092
+      topics:
+        battle_events: battle-events
+        match_events: match-events
+        user_events: user-events
+        spectator_events: spectator-events
+
+    jwt:
+      secret: "your-secret-key-change-in-production"
+      expiration: 24h
+
+    log:
+      level: info
+      format: json
+      output: stdout
+
+    services:
+      user:
+        host: user-service
+        port: 8001
+      match:
+        host: match-service
+        port: 8002
+      battle:
+        host: battle-service
+        port: 8003
+      problem:
+        host: problem-service
+        port: 8004
+      report:
+        host: report-service
+        port: 8005
+      spectator:
+        host: spectator-service
+        port: 8006
+      judge:
+        host: judge-service
+        port: 8007
+      gateway:
+        host: gateway-service
+        port: 8080
+

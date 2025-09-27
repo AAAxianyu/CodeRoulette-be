@@ -1,0 +1,62 @@
+# 构建阶段 - 使用国内镜像源
+FROM registry.cn-hangzhou.aliyuncs.com/library/golang:1.22 AS builder
+
+# 设置工作目录
+WORKDIR /app
+
+# 安装必要的包
+RUN apt-get update && apt-get install -y git && rm -rf /var/lib/apt/lists/*
+
+# 复制 go mod 文件
+COPY go.mod go.sum ./
+
+# 下载依赖
+RUN go mod download
+
+# 复制源代码
+COPY . .
+
+# 构建应用 - 构建所有服务
+RUN CGO_ENABLED=0 GOOS=linux go build -a -installsuffix cgo -o main .
+
+# 运行阶段 - 使用国内镜像源
+FROM registry.cn-hangzhou.aliyuncs.com/library/debian:bullseye-slim
+
+# 安装必要的包
+RUN apt-get update && apt-get install -y \
+    ca-certificates \
+    tzdata \
+    wget \
+    && rm -rf /var/lib/apt/lists/*
+
+# 设置时区
+RUN ln -snf /usr/share/zoneinfo/Asia/Shanghai /etc/localtime && echo Asia/Shanghai > /etc/timezone
+
+# 创建非root用户
+RUN useradd -m -s /bin/bash appuser
+
+# 设置工作目录
+WORKDIR /app
+
+# 从构建阶段复制二进制文件
+COPY --from=builder /app/main .
+
+# 复制配置文件
+COPY --from=builder /app/deployments/configs ./configs
+
+# 更改文件所有者
+RUN chown -R appuser:appuser /app
+
+# 切换到非root用户
+USER appuser
+
+# 暴露端口
+EXPOSE 8080
+
+# 健康检查
+HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
+  CMD wget --no-verbose --tries=1 --spider http://localhost:8080/health || exit 1
+
+# 启动应用
+CMD ["./main"]
+
